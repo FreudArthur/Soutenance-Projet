@@ -1,0 +1,42 @@
+{
+  "schema_version": "4.0",
+  "instance_id": "oscar_demo",
+  "sessions": [
+    {
+      "student_id": "E1",
+      "phase": "predefence",
+      "day": 0,
+      "slot": 0,
+      "room_id": null,
+      "president_id": "T1",
+      "examiner_id": "T2"
+    },
+    {
+      "student_id": "E1",
+      "phase": "final",
+      "day": 1,
+      "slot": 0,
+      "room_id": "S1",
+      "president_id": "T1",
+      "examiner_id": "T2"
+    },
+    {
+      "student_id": "E2",
+      "phase": "predefence",
+      "day": 0,
+      "slot": 1,
+      "room_id": null,
+      "president_id": "T1",
+      "examiner_id": "T2"
+    },
+    {
+      "student_id": "E2",
+      "phase": "final",
+      "day": 1,
+      "slot": 1,
+      "room_id": "S1",
+      "president_id": "T1",
+      "examiner_id": "T2"
+    }
+  ]
+}

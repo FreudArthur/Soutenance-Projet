@@ -1,0 +1,76 @@
+{
+  "schema_version": "4.0",
+  "instance_id": "oscar_demo",
+  "size": "demo",
+  "seed": 0,
+  "days": 2,
+  "slots_per_day": 2,
+  "predefence_days": [0],
+  "final_defence_days": [1],
+  "domains": ["IA"],
+  "teachers": [
+    {
+      "id": "T1",
+      "domains": ["IA"],
+      "eligible_roles": ["president", "examiner"],
+      "max_sessions_per_day": 4,
+      "availability": [
+        {"day": 0, "slots": [0, 1]},
+        {"day": 1, "slots": [0, 1]}
+      ]
+    },
+    {
+      "id": "T2",
+      "domains": ["IA"],
+      "eligible_roles": ["president", "examiner"],
+      "max_sessions_per_day": 4,
+      "availability": [
+        {"day": 0, "slots": [0, 1]},
+        {"day": 1, "slots": [0, 1]}
+      ]
+    },
+    {
+      "id": "T3",
+      "domains": ["IA"],
+      "eligible_roles": [],
+      "max_sessions_per_day": 4,
+      "availability": [{"day": 1, "slots": [0, 1]}]
+    },
+    {
+      "id": "T4",
+      "domains": ["IA"],
+      "eligible_roles": [],
+      "max_sessions_per_day": 4,
+      "availability": [{"day": 1, "slots": [0, 1]}]
+    }
+  ],
+  "rooms": [
+    {
+      "id": "S1",
+      "max_sessions_per_day": 4,
+      "availability": [{"day": 1, "slots": [0, 1]}]
+    }
+  ],
+  "students": [
+    {
+      "id": "E1",
+      "domain": "IA",
+      "supervisor_id": "T3",
+      "eligible_final": true,
+      "availability": [
+        {"day": 0, "slots": [0, 1]},
+        {"day": 1, "slots": [0, 1]}
+      ]
+    },
+    {
+      "id": "E2",
+      "domain": "IA",
+      "supervisor_id": "T4",
+      "eligible_final": true,
+      "availability": [
+        {"day": 0, "slots": [0, 1]},
+        {"day": 1, "slots": [0, 1]}
+      ]
+    }
+  ]
+}
