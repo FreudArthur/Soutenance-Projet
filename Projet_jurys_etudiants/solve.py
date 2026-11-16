@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import subprocess
 import sys
 import time
@@ -577,39 +578,75 @@ def _candidate_plans(
                     )
 
 
-def _student_order(instance: Instance) -> tuple[Student, ...]:
-    indexed = list(enumerate(instance.students))
-
-    def estimate(item: tuple[int, Student]) -> tuple[int, int]:
-        index, student = item
-        available_pre = sum(
-            time.day in instance.predefence_days for time in student.availability
-        )
-        pair_count = sum(1 for _ in _jury_pairs(instance, student))
-        placements = max(1, available_pre * pair_count)
-        if student.eligible_final:
-            available_final = sum(
-                time.day in instance.final_defence_days
-                for time in student.availability
+def _placement_count(
+    instance: Instance, student: Student, deadline: float
+) -> int:
+    """Compte les affectations du domaine de l'etudiant selon le modele."""
+    teachers = {teacher.id: teacher for teacher in instance.teachers}
+    count = 0
+    for president, examiner in _jury_pairs(instance, student):
+        if time.monotonic() >= deadline:
+            raise TimeoutError
+        jury = (president, examiner)
+        pre_count = sum(
+            1
+            for _ in _times(
+                instance.predefence_days, instance.slot_count, student, jury
             )
-            placements *= max(1, available_final * max(1, len(instance.rooms)))
-        return placements, index
+        )
+        if pre_count == 0:
+            continue
+        if not student.eligible_final:
+            count += pre_count
+            continue
 
-    indexed.sort(key=estimate)
-    return tuple(student for _, student in indexed)
+        final_attendees = (
+            president,
+            examiner,
+            teachers[student.supervisor_id],
+        )
+        final_room_count = 0
+        for final_time in _times(
+            instance.final_defence_days,
+            instance.slot_count,
+            student,
+            final_attendees,
+        ):
+            if time.monotonic() >= deadline:
+                raise TimeoutError
+            final_room_count += sum(
+                final_time in room.availability for room in instance.rooms
+            )
+        count += pre_count * final_room_count
+    return count
+
+
+def _student_order(instance: Instance, deadline: float) -> tuple[Student, ...]:
+    indexed = list(enumerate(instance.students))
+    estimated = [
+        (_placement_count(instance, student, deadline), index, student)
+        for index, student in indexed
+    ]
+    estimated.sort(key=lambda item: (item[0], item[1]))
+    if time.monotonic() >= deadline:
+        raise TimeoutError
+    return tuple(student for _, _, student in estimated)
 
 
 def solve(
     instance: Instance, time_limit_seconds: float = 60.0, backtrack_depth: int = 1
 ) -> tuple[dict[str, object] | None, str]:
-    if time_limit_seconds <= 0:
+    if not math.isfinite(time_limit_seconds) or time_limit_seconds <= 0:
         raise ValueError("La limite de temps doit etre positive.")
     if backtrack_depth < 0:
         raise ValueError("La profondeur de retour arriere doit etre positive ou nulle.")
 
     deadline = time.monotonic() + time_limit_seconds
     state = ScheduleState(instance)
-    students = _student_order(instance)
+    try:
+        students = _student_order(instance, deadline)
+    except TimeoutError:
+        return None, "time_limit"
     timed_out = False
 
     def search(position: int) -> tuple[bool, int]:

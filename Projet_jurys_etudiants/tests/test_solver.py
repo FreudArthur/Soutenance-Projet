@@ -3,7 +3,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from Projet_jurys_etudiants.solve import load_instance, solve, validate_solution
+from Projet_jurys_etudiants.solve import (
+    ScheduleState,
+    _candidate_plans,
+    _placement_count,
+    load_instance,
+    solve,
+    validate_solution,
+)
 
 
 EXAMPLE = Path(__file__).parents[1] / "examples" / "small.json"
@@ -71,39 +78,34 @@ class GreedySolverTests(unittest.TestCase):
     def test_one_level_backtrack_finds_an_alternative_jury(self):
         data = json.loads(EXAMPLE.read_text(encoding="utf-8"))
         data["domains"] = ["A", "B"]
+        teacher_specs = [
+            ("T0", ["president"], ["A"], []),
+            ("T1", ["president", "examiner"], ["A", "B"], [0, 1]),
+            ("T2", ["examiner"], ["A"], [0, 1]),
+            ("T3", ["president"], ["A", "B"], [1]),
+            ("T4", ["president"], ["A"], [0, 1]),
+            ("T5", ["examiner"], ["B"], [0, 1]),
+        ]
         data["teachers"] = [
             {
-                **teacher,
-                "eligible_roles": (
-                    ["president"] if teacher["id"] in ("T1", "T4")
-                    else ["examiner"] if teacher["id"] in ("T2", "T3")
-                    else []
-                ),
-                "domains": ["A"] if teacher["id"] == "T2"
-                else ["B"] if teacher["id"] == "T3"
-                else ["A", "B"],
-                "availability": (
-                    [{"day": 0, "slots": [0]}, {"day": 1, "slots": [0]}]
-                    if teacher["id"] in ("T3", "T4")
-                    else teacher["availability"]
-                ),
+                "id": teacher_id,
+                "domains": domains,
+                "eligible_roles": roles,
+                "max_sessions_per_day": 4,
+                "availability": [{"day": 0, "slots": slots}] if slots else [],
             }
-            for teacher in data["teachers"]
+            for teacher_id, roles, domains, slots in teacher_specs
         ]
-        data["students"][0].update(
-            domain="A",
-            eligible_final=False,
-            availability=[{"day": 0, "slots": [0]}],
-        )
-        data["students"][1].update(
-            domain="B",
-            eligible_final=True,
-            availability=[
-                {"day": 0, "slots": [0, 1]},
-                {"day": 1, "slots": [0]},
-            ],
-        )
-        data["rooms"][0]["availability"] = [{"day": 1, "slots": [0]}]
+        data["students"] = [
+            {
+                "id": student_id,
+                "domain": "B",
+                "supervisor_id": "T0",
+                "eligible_final": False,
+                "availability": [{"day": 0, "slots": [1]}],
+            }
+            for student_id in ("E1", "E2")
+        ]
 
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "backtrack.json"
@@ -116,12 +118,38 @@ class GreedySolverTests(unittest.TestCase):
         self.assertIsNone(no_backtrack)
         self.assertEqual(status, "feasible")
         self.assertEqual(validate_solution(instance, solution), [])
-        first_predefence = next(
-            session
-            for session in solution["sessions"]
-            if session["student_id"] == "E1"
+        sessions = solution["sessions"]
+        self.assertEqual(len(sessions), 2)
+        self.assertEqual(sessions[0]["day"], sessions[1]["day"])
+        self.assertEqual(sessions[0]["slot"], sessions[1]["slot"])
+        self.assertTrue(
+            {
+                sessions[0]["president_id"],
+                sessions[0]["examiner_id"],
+            }.isdisjoint(
+                {
+                    sessions[1]["president_id"],
+                    sessions[1]["examiner_id"],
+                }
+            )
         )
-        self.assertEqual(first_predefence["president_id"], "T4")
+
+    def test_domain_count_matches_generated_placements(self):
+        instance = load_instance(EXAMPLE)
+        deadline = 1e20
+        state = ScheduleState(instance)
+
+        for student in instance.students:
+            with self.subTest(student=student.id):
+                self.assertEqual(
+                    _placement_count(instance, student, deadline),
+                    len(list(_candidate_plans(instance, student, state))),
+                )
+
+    def test_non_finite_time_limit_is_rejected(self):
+        instance = load_instance(EXAMPLE)
+        with self.assertRaisesRegex(ValueError, "positive"):
+            solve(instance, float("nan"))
 
 
 if __name__ == "__main__":

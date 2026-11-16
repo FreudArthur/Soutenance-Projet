@@ -4,11 +4,46 @@ Ce dossier contient le modèle et le **Glouton A/R1**, méthode de référence d
 
 ## Modèle
 
-Pour chaque étudiant, le solveur choisit un couple ordonné président/examinateur, puis un jour et un créneau pour chaque phase requise. Une salle est choisie uniquement pour la finale. Le couple de jury reste identique entre pré-soutenance et finale.
+Le solveur suit la modélisation du groupe. Les données sont les ensembles d’étudiants `E`, d’enseignants `T` et de salles `R`, les étudiants admissibles `E_F`, les encadrants `sup(e)`, les domaines, habilitations, disponibilités, périodes et plafonds journaliers.
 
-Le solveur respecte les contraintes impératives du sujet : couverture des étudiants admissibles, habilitations et domaine de l’examinateur, distinction des membres du jury, disponibilité des participants et des salles, périodes communes, absence de chevauchement, plafonds journaliers et continuité du jury.
+Pour chaque étudiant `e`, les décisions sont :
 
-Il parcourt d’abord les étudiants estimés les plus contraints. Pour chaque étudiant, il essaie les jurys qui équilibrent le mieux les charges déjà attribuées, réutilise un couple existant en cas d’égalité, puis prend le premier créneau compatible. L’ordre du fichier départage les égalités ; les identifiants ne servent pas à trier. En cas de blocage, il peut annuler une décision précédente et essayer le placement suivant. Par défaut, le retour arrière remonte d’un étudiant (`--backtrack-depth 1`) et le budget de calcul est de 60 secondes. La méthode est déterministe ; elle cherche une solution faisable, sans garantir l’optimisation des cinq critères de qualité. Un échec dans le budget ne prouve pas l’irréalisabilité.
+- `p_e` : président ;
+- `x_e` : examinateur ;
+- `pre_e` : moment de pré-soutenance ;
+- pour `e` admissible uniquement, `fin_e` : moment de finale et `s_e` : salle.
+
+Un moment est le couple `(jour, créneau)`. Ainsi, le même couple `(p_e, x_e)` sert aux deux phases. Les domaines des variables sont :
+
+- `p_e` : enseignants habilités comme président ; l’encadrant en est exclu si l’étudiant est admissible ;
+- `x_e` : enseignants habilités comme examinateur et couvrant le domaine de l’étudiant ; l’encadrant en est exclu si l’étudiant est admissible ;
+- `pre_e` : moments de `predefence_days` où l’étudiant est disponible ;
+- `fin_e` : moments de `final_defence_days` où l’étudiant et son encadrant sont disponibles ;
+- `s_e` : salles de l’instance.
+
+Les autres disponibilités du jury et de la salle sont contrôlées quand les placements sont générés. Cette séparation correspond au modèle : domaines des variables pour les restrictions propres à une décision, puis contraintes entre décisions et ressources.
+
+Les contraintes de faisabilité implémentées correspondent aux C1–C7 de la modélisation :
+
+| Contrainte | Application dans le solveur |
+|---|---|
+| C1 — président différent de l’examinateur | Le couple ordonné est rejeté si les deux enseignants sont identiques. |
+| C2 — jury disponible | Les deux membres doivent être disponibles à la pré-soutenance et à la finale. |
+| C3 — pas de chevauchement enseignant | Aucune personne présente ne peut avoir deux séances au même moment. L’encadrant est compté comme présent à la finale, pas séparément à la pré-soutenance. |
+| C4 — salle disponible | La salle choisie doit être disponible au moment de la finale. |
+| C5 — pas de chevauchement de salle | Une salle ne peut accueillir deux finales au même moment. |
+| C6 — plafond journalier enseignant | Les séances de pré-soutenance et de finale sont comptées pour chaque enseignant présent, rapporteur inclus en finale. |
+| C7 — plafond journalier salle | Le nombre de finales affectées à une salle ne dépasse pas son plafond. |
+
+Les domaines imposent aussi la couverture des phases, les habilitations, le domaine de l’examinateur, la disponibilité de l’étudiant, les périodes autorisées, l’absence de salle en ligne, la continuité du jury et la distinction de l’encadrant lors d’une finale.
+
+### Construction gloutonne et retour arrière
+
+Le solveur compte les placements compatibles avec les domaines de chaque étudiant et traite en premier celui qui en a le moins. Ce décompte prend en compte les habilitations, les disponibilités de l’étudiant et du jury, les disponibilités de l’encadrant en finale et les salles accessibles. En cas d’égalité, l’ordre du fichier est conservé.
+
+Pour l’étudiant courant, les couples de jury sont ordonnés afin d’équilibrer les charges déjà affectées ; à score égal, un couple déjà utilisé est préféré. Le solveur parcourt ensuite les moments et salles dans l’ordre des données et de l’horizon, en retenant le premier placement compatible avec les séances déjà planifiées. En cas de blocage, il peut annuler une décision précédente et essayer son placement suivant. Par défaut, le retour arrière remonte d’un étudiant (`--backtrack-depth 1`) et le budget de calcul est de 60 secondes.
+
+Cette méthode déterministe cherche une solution faisable ; elle ne garantit pas l’optimisation des cinq critères de qualité. Un échec dans le budget ne prouve pas l’irréalisabilité.
 
 ## Données et validation
 
