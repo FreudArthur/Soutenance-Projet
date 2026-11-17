@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-17 17:47:38",
+  "systeme": "Windows-11-10.0.26300-SP0",
+  "processeur": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+  "coeurs_logiques": 8,
+  "python": "3.12.10",
+  "threads": 1,
+  "limite_secondes": 60.0,
+  "marge_secondes": 0.5,
+  "poids_recuit": [
+    5,
+    3,
+    2,
+    1,
+    1
+  ],
+  "graines": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "methodes": [
+    "glouton",
+    "recuit"
+  ]
+}

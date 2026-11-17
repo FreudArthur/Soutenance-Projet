@@ -1,0 +1,30 @@
+{
+  "valid": true,
+  "errors": [],
+  "metrics": {
+    "teacher_presence_days": 32,
+    "teacher_idle_slots": 3,
+    "teacher_load_range": 11,
+    "supervisor_group_breaks": 16,
+    "distinct_jury_pairs": 9,
+    "teacher_session_counts": {
+      "T001": 0,
+      "T002": 8,
+      "T003": 3,
+      "T004": 9,
+      "T005": 0,
+      "T006": 7,
+      "T007": 0,
+      "T008": 0,
+      "T009": 10,
+      "T010": 0,
+      "T011": 11,
+      "T012": 11,
+      "T013": 8,
+      "T014": 7,
+      "T015": 11,
+      "T016": 0,
+      "T017": 6
+    }
+  }
+}
