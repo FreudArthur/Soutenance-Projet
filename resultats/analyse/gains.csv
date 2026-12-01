@@ -1,0 +1,7 @@
+Méthode,Taille,Instances comparées,Présence,Attente,Écart charge,Ruptures,Couples
+recuit,small,10,-44 %,-95 %,+158 %,-37 %,-46 %
+recuit,medium,10,-26 %,-91 %,+220 %,-23 %,-7 %
+recuit,large,10,-16 %,-88 %,+167 %,-15 %,+16 %
+cpsat,small,10,+0 %,-3 %,+0 %,+0 %,+0 %
+cpsat,medium,10,+0 %,+0 %,+0 %,+0 %,+0 %
+cpsat,large,2,+0 %,+0 %,+0 %,+0 %,+0 %

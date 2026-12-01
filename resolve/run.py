@@ -5,6 +5,7 @@
 #   python resolve/run.py                         -> campagne complète (glouton + recuit, 30 instances)
 #   python resolve/run.py --methodes glouton      -> glouton seul
 #   python resolve/run.py --instances small_01 medium_03 --graines 0 --limite 10   -> essai rapide
+#   python resolve/run.py --methodes cpsat        -> CP-SAT seul (déterministe, une exécution par instance)
 #
 # Une exécution déjà présente dans le CSV est sautée : on peut relancer après une interruption.
 
@@ -33,9 +34,9 @@ MARGE = 0.5          # secondes gardées en réserve sous la limite
 def une_execution(nom, methode, graine, limite, dossier):
     """Exécute une méthode sur une instance et renvoie la ligne du CSV (dict)."""
     ligne = {"instance_id": nom, "method": methode,
-             "seed": graine if methode == "recuit" else ""}
+             "seed": graine if methode == "recuit" else ""}       # glouton et cpsat : une seule exécution
     chemin_inst = RACINE / "data" / f"{nom}.json"
-    sol = dossier / methode / f"{nom}" if methode == "glouton" else dossier / methode / f"{nom}_s{graine}"
+    sol = dossier / methode / (f"{nom}_s{graine}" if methode == "recuit" else nom)
     chemin_sol = sol.with_suffix(".json")
     chemin_val = sol.parent / f"{sol.name}.validation.json"
 
@@ -54,12 +55,16 @@ def une_execution(nom, methode, graine, limite, dossier):
         elif methode == "glouton":
             statut = "completed"
             premier = round(t_glouton, 3)
-        else:
+        elif methode == "recuit":
             premier = round(t_glouton, 3)
             reste = limite - MARGE - t_glouton
             if reste > 0:
                 etat, _ = recuit(inst, etat, graine, reste)
             statut = "time_limit"
+        else:                                      # cpsat
+            from cpsat import resoudre_cpsat       # importé seulement si on s'en sert
+            premier = round(t_glouton, 3)
+            etat, statut = resoudre_cpsat(inst, etat, limite - MARGE - t_glouton, graine=0)
         t_total = time.perf_counter() - debut
     except Exception as err:                       # une erreur reste visible dans les résultats
         t_total = time.perf_counter() - debut
@@ -71,7 +76,7 @@ def une_execution(nom, methode, graine, limite, dossier):
     # ---------- Fin du budget ----------
 
     if t_total > limite:
-        statut = "over_budget"
+        statut = f"over_budget ({statut})"         # on garde le statut d'origine pour l'analyse
 
     ligne.update({"build_seconds": round(t_build, 3),
                   "search_seconds": round(t_total - t_build, 3),
@@ -114,10 +119,15 @@ def noter_configuration(dossier, args):
         "limite_secondes": args.limite,
         "marge_secondes": MARGE,
         "poids_recuit": POIDS,
+        "poids_cpsat": "5, 3, 2, -, 1 (ruptures de groupes non modélisées)",
         "graines": args.graines,
         "methodes": args.methodes,
     }
-    with open(dossier / "configuration.json", "w", encoding="utf-8") as f:
+    # Ne jamais écraser la configuration d'un lancement précédent
+    chemin = dossier / "configuration.json"
+    if chemin.exists():
+        chemin = dossier / f"configuration_{'-'.join(args.methodes)}_{time.strftime('%H%M%S')}.json"
+    with open(chemin, "w", encoding="utf-8") as f:
         json.dump(conf, f, indent=2, ensure_ascii=False)
 
 
@@ -126,11 +136,18 @@ def main():
     p = argparse.ArgumentParser(description="Campagne d'expérimentation")
     p.add_argument("--instances", nargs="+", default=toutes)
     p.add_argument("--methodes", nargs="+", default=["glouton", "recuit"],
-                   choices=["glouton", "recuit"])
+                   choices=["glouton", "recuit", "cpsat"])
     p.add_argument("--graines", nargs="+", type=int, default=[0, 1, 2, 3, 4])
     p.add_argument("--limite", type=float, default=60.0)
     p.add_argument("--sortie", default="resultats")
     args = p.parse_args()
+
+    # Charger OR-Tools une seule fois, avant tout chronomètre : c'est le chargement
+    # d'une bibliothèque (4 à 5 s sous Windows), pas de la résolution.
+    if "cpsat" in args.methodes:
+        t0 = time.perf_counter()
+        from ortools.sat.python import cp_model    # noqa: F401
+        print(f"OR-Tools chargé en {time.perf_counter() - t0:.1f} s (hors budget)")
 
     dossier = RACINE / args.sortie
     dossier.mkdir(parents=True, exist_ok=True)

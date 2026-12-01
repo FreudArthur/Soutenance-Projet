@@ -1,0 +1,2 @@
+instance_id,method,seed,build_seconds,search_seconds,total_seconds,first_feasible_seconds,stop_status,valid,teacher_presence_days,teacher_idle_slots,teacher_load_range,supervisor_group_breaks,distinct_jury_pairs,solution_file,validation_file
+small_01,cpsat,,0.064,21.529,21.593,0.077,over_budget,True,42,29,3,8,12,essais/cpsat/small_01.json,essais/cpsat/small_01.validation.json

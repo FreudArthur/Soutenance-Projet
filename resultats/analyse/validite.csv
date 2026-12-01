@@ -1,0 +1,10 @@
+Méthode,Taille,Exécutions,Valides,Valides dans le budget,Taux,Instances résolues
+glouton,small,10,10,10,100 %,10 / 10
+glouton,medium,10,10,10,100 %,10 / 10
+glouton,large,10,10,10,100 %,10 / 10
+recuit,small,50,50,50,100 %,10 / 10
+recuit,medium,50,50,50,100 %,10 / 10
+recuit,large,50,50,50,100 %,10 / 10
+cpsat,small,10,10,10,100 %,10 / 10
+cpsat,medium,10,10,10,100 %,10 / 10
+cpsat,large,10,10,2,20 %,2 / 10
