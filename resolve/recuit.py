@@ -107,9 +107,11 @@ def mouvement_aleatoire(etat, rng):
 # ---------- Le recuit ----------
 
 def recuit(inst, etat_initial, graine, limite_s, t_depart=None,
-           t_fin=0.05, poids=POIDS):
+           t_fin=0.05, poids=POIDS, trace=None):
     """Améliore etat_initial jusqu'à limite_s secondes.
-    Renvoie (meilleur_etat, statistiques)."""
+    Renvoie (meilleur_etat, statistiques).
+    trace : liste optionnelle ; chaque nouveau record y est ajouté sous la forme
+    (secondes depuis le début du recuit, coût, vecteur des critères)."""
     rng = random.Random(graine)
     etat = etat_initial
     debut = time.perf_counter()
@@ -144,6 +146,8 @@ def recuit(inst, etat_initial, graine, limite_s, t_depart=None,
                 meilleur_cout = cout_courant
                 meilleures_seances = dict(etat.seances)
                 ameliorations += 1
+                if trace is not None:
+                    trace.append((time.perf_counter() - debut, meilleur_cout, criteres(etat)))
         else:
             annuler()
 
